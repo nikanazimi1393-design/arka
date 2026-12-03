@@ -54,6 +54,7 @@ export default {
   if(url.pathname==="/api/health")return json({ok:true,service:"Arka Messenger API",realtime:!!env.ROOMS});
 
   if(url.pathname==="/api/register"&&request.method==="POST"){
+   try {
    const {username,password}=await bodyOf(request);
    if(typeof username!=="string"||!/^[a-zA-Z0-9_]{3,24}$/.test(username))return fail("Username must be 3–24 letters, numbers or underscores.");
    if(typeof password!=="string"||password.length<10||password.length>128)return fail("Password must be 10–128 characters.");
@@ -62,6 +63,10 @@ export default {
    try{await env.DB.prepare("INSERT INTO users (id,username,password_hash) VALUES (?,?,?)").bind(user.id,username,pw.salt+":"+pw.hash).run();}
    catch{return fail("That username is already taken.",409);}
    return json({token:await tokenFor(user,env),user},201);
+   } catch(error) {
+    console.error("Arka registration exception:",error);
+    return fail("خطای داخلی ثبت‌نام: "+String(error?.message||error).slice(0,160),500);
+   }
   }
   if(url.pathname==="/api/login"&&request.method==="POST"){
    const {username,password}=await bodyOf(request);
