@@ -1,41 +1,44 @@
 # Arka Messenger
 
-A Telegram-inspired messaging app foundation built for Cloudflare Workers + D1.
+A Telegram-inspired messaging application built on Cloudflare Workers, Durable Objects and D1.
 
-## Current milestone
-This repository contains the first deployable foundation:
-- Responsive web chat interface
-- Account registration and login (PBKDF2 password hashing)
-- Signed session tokens
-- Private room creation and membership checks
-- Text message history and polling
-- D1 schema and Wrangler configuration
+## Implemented in this milestone
+- Responsive web interface and account registration/login.
+- Password hashing with PBKDF2 and signed, expiring sessions.
+- Private rooms (two members), multi-member groups and channels.
+- Room invitations by exact username; only owners/admins can invite.
+- D1 message history with membership checks.
+- Live room messaging over WebSockets using one Durable Object per room.
+- Polling fallback if a WebSocket disconnects.
 
-**Important:** this is an early development build, not a production-ready secure messenger. End-to-end encryption, group/channel administration, rate limiting, email verification, abuse controls, attachments and push notifications are not implemented yet. Do not use it for sensitive conversations.
+## Important security status
+This is a development foundation, **not production-ready**. It does not yet provide end-to-end encryption (E2EE), secure account recovery, email verification, robust rate limiting/anti-abuse controls, message edit/delete, push notifications, file uploads, or a full admin/moderation system. Messages are stored as plaintext in D1 in this milestone. Do not use it for sensitive conversations or real private data. The WebSocket authentication token is sent as a WebSocket subprotocol; review logging and session/token handling before public launch.
 
-## Stack
-- Cloudflare Workers: API
-- Cloudflare D1: users, rooms, memberships and messages
-- Static assets served by the Worker
+## Cloudflare architecture
+- Workers: API and static asset delivery.
+- D1: accounts, rooms, membership and message history.
+- Durable Objects: live WebSocket fan-out per room.
 
 ## Setup
-1. Install Node.js LTS and Wrangler: `npm install`.
-2. Create a D1 database: `npx wrangler d1 create arka-db`.
-3. Put the returned database_id into `wrangler.toml`.
-4. Apply schema: `npm run db:migrate:local` (or `npm run db:migrate:remote`).
-5. Set a strong secret: `npx wrangler secret put JWT_SECRET`.
-6. Run locally: `npm run dev`.
-7. Deploy: `npm run deploy`.
+1. Install Node.js LTS.
+2. Run `npm install`.
+3. Create D1: `npx wrangler d1 create arka-db`.
+4. Copy the returned database ID into `wrangler.toml`.
+5. Apply schema: `npm run db:migrate:remote` (or `npm run db:migrate:local` for local development).
+6. Set a long random secret: `npx wrangler secret put JWT_SECRET`.
+7. Start locally: `npm run dev`.
+8. Deploy: `npm run deploy`.
 
-For production, also configure an appropriate custom domain, abuse/rate controls, backups, monitoring and a security review.
+The Durable Object binding and initial SQLite-class migration are declared in `wrangler.toml`. If this project has already been deployed with a different Durable Object migration history, reconcile migration tags before deploying.
 
 ## API
-- `POST /api/register` — `{ username, password }`
-- `POST /api/login` — `{ username, password }`
+- `POST /api/register` and `POST /api/login`
 - `GET /api/me`
 - `GET /api/rooms`
 - `POST /api/rooms` — `{ name, type: "private" | "group" | "channel" }`
+- `POST /api/rooms/:id/members` — `{ username }` (owner/admin only)
 - `GET /api/rooms/:id/messages`
 - `POST /api/rooms/:id/messages` — `{ body }`
+- `GET /api/rooms/:id/socket` — authenticated WebSocket upgrade
 
-All room and message endpoints require a Bearer token. The first release uses polling; realtime WebSocket delivery will be added in a later milestone.
+A private room is limited to two members. A channel only accepts posts from its owner/admins. Group/channel membership is invitation-only in this milestone.
