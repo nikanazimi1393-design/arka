@@ -69,6 +69,7 @@ export default {
    }
   }
   if(url.pathname==="/api/login"&&request.method==="POST"){
+   try {
    const {username,password}=await bodyOf(request);
    if(typeof username!=="string"||typeof password!=="string")return fail("Username and password are required.");
    const row=await env.DB.prepare("SELECT id,username,password_hash FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
@@ -77,6 +78,10 @@ export default {
    if(!(await verifyPassword(password,salt,hash)))return fail("Invalid username or password.",401);
    const user={id:row.id,username:row.username};
    return json({token:await tokenFor(user,env),user});
+   } catch(error) {
+    console.error("Arka login exception:",error);
+    return fail("خطای داخلی ورود: "+String(error?.message||error).slice(0,160),500);
+   }
   }
 
   const auth=await authenticate(request,env);
