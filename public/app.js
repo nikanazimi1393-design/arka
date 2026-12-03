@@ -1,5 +1,6 @@
 const errorTranslations={"Invalid username or password":"نام کاربری یا گذرواژه نادرست است","Username already exists":"این نام کاربری قبلاً ثبت شده است","Username must be 3-24 characters":"نام کاربری باید بین ۳ تا ۲۴ نویسه باشد","Password must be at least 10 characters":"گذرواژه باید دست‌کم ۱۰ نویسه داشته باشد","Unauthorized":"برای ادامه وارد حساب شوید","Room not found":"گفت‌وگو پیدا نشد","User not found":"کاربر پیدا نشد","Request failed":"درخواست انجام نشد"};
-function translateError(message){return errorTranslations[message]||message;}\nconst $=s=>document.querySelector(s);
+function translateError(message){return errorTranslations[message]||message;}
+const $=s=>document.querySelector(s);
 let token=localStorage.getItem("arka_token"),currentUser=null,rooms=[],activeRoom=null,mode="login",socket=null,poller=null,lastMessageId=null;
 const api=async(path,options={})=>{const response=await fetch("/api"+path,{...options,headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({error:"پاسخ نامعتبر از سرور"}));if(!response.ok)throw new Error(translateError(data.error||"درخواست انجام نشد"));return data;};
 function authMode(next){mode=next;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));$("#authSubmit").textContent=mode==="login"?"ورود":"ساخت حساب";$("#password").autocomplete=mode==="login"?"current-password":"new-password";$("#authError").textContent="";}
