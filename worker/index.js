@@ -87,7 +87,7 @@ export default {
    headers.set("x-arka-user-id",auth.sub);
    headers.set("x-arka-username",auth.username);
    const stub=env.ROOMS.get(env.ROOMS.idFromName(roomId));
-   return stub.fetch(new Request("https://room.internal/connect",{headers,webSocket:request.webSocket}));
+   return stub.fetch(new Request("https://room.internal/connect",{method:"GET",headers}));
   }
 
   if(url.pathname==="/api/rooms"&&request.method==="GET"){
@@ -154,7 +154,7 @@ export class RoomHub {
   const url=new URL(request.url);
   if(url.pathname==="/broadcast"&&request.method==="POST"){
    const payload=await request.json(),data=JSON.stringify(payload);
-   for(const socket of this.state.getWebSockets())try{socket.send(data);}catch{}
+   for(const socket of this.sessions.keys())try{socket.send(data);}catch{}
    return new Response("ok");
   }
   if(url.pathname==="/connect"&&request.headers.get("upgrade")?.toLowerCase()==="websocket"){
