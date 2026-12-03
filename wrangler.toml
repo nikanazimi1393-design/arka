@@ -10,7 +10,7 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "arka-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "d89f864c-d6f1-4eb1-8321-e4ba11a5bc55"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
