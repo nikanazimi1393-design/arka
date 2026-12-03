@@ -3,6 +3,8 @@
     <application
         android:allowBackup="false"
         android:label="آرکا"
+        android:icon="@mipmap/arka_icon"
+        android:roundIcon="@mipmap/arka_icon_round"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
