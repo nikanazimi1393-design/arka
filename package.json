@@ -1,6 +1,6 @@
 {
   "name": "arka-messenger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,35 +8,11 @@
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 execute arka-db --local --file=./database/schema.sql",
     "db:migrate:remote": "wrangler d1 execute arka-db --remote --file=./database/schema.sql",
-    "desktop:dev": "electron .",
-    "desktop:build:win": "electron-builder --win portable"
+    "desktop:dev": "tauri dev",
+    "desktop:build:win": "tauri build --bundles nsis"
   },
-  "main": "desktop/main.cjs",
   "devDependencies": {
-    "electron": "^38.0.0",
-    "electron-builder": "^26.0.12",
+    "@tauri-apps/cli": "^2.0.0",
     "wrangler": "^4.0.0"
-  },
-  "build": {
-    "appId": "com.nikanazimi.arka",
-    "productName": "Arka",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "desktop/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        }
-      ]
-    },
-    "portable": {
-      "artifactName": "Arka-${version}-Portable.${ext}"
-    }
   }
 }
