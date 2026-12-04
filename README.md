@@ -11,6 +11,16 @@ A Telegram-inspired messaging application built on Cloudflare Workers, Durable O
 - Live room messaging over WebSockets using one Durable Object per room.
 - Polling fallback if a WebSocket disconnects.
 
+## Desktop app (Windows)
+The Windows desktop wrapper uses Tauri 2 and loads the hosted Arka web app:
+- Install Node.js LTS, Rust/Cargo, Microsoft C++ Build Tools, and WebView2 Runtime.
+- Run `npm install`.
+- Run `npm run desktop:dev` to launch the desktop app.
+- Run `npm run desktop:build:win` to build the NSIS installer.
+- Build output: `src-tauri/target/release/bundle/nsis`.
+
+The desktop wrapper still requires an internet connection because authentication, messaging, and the API are hosted on Cloudflare Workers.
+
 ## Important security status
 This is a development foundation, **not production-ready**. It does not yet provide end-to-end encryption (E2EE), secure account recovery, email verification, robust rate limiting/anti-abuse controls, message edit/delete, push notifications, file uploads, or a full admin/moderation system. Messages are stored as plaintext in D1 in this milestone. Do not use it for sensitive conversations or real private data. The WebSocket authentication token is sent as a WebSocket subprotocol; review logging and session/token handling before public launch.
 
