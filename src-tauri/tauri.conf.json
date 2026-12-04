@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "identifier": "com.nikanazimi.arka",
   "build": {
-    "frontendDist": "../public"
+    "frontendDist": "https://arka.nova-f111cb7d.workers.dev/"
   },
   "app": {
     "windows": [
