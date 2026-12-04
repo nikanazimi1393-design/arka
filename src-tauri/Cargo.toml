@@ -1,0 +1,12 @@
+[package]
+name = "arka-desktop"
+version = "0.3.0"
+description = "Arka Messenger desktop application"
+authors = ["Nikan Azimi"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
