@@ -4,3 +4,8 @@
 
 /* Persian and right-to-left layout */
 :root{font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif}html[dir="rtl"] body{direction:rtl}html[dir="rtl"] .sidebar{border-right:0;border-left:1px solid #293847}html[dir="rtl"] .push{margin-left:0;margin-right:auto}html[dir="rtl"] .section-title{letter-spacing:0}html[dir="rtl"] .bubble{border-radius:15px 5px 15px 15px}html[dir="rtl"] .bubble.mine{border-radius:5px 15px 15px 15px}html[dir="rtl"] .invite-btn{margin-left:0;margin-right:auto}html[dir="rtl"] .chat-head .invite-btn{margin-right:auto}
+
+
+/* Small creator credit on the home screen */
+.creator-credit{position:fixed;left:18px;bottom:16px;z-index:5;padding:7px 12px;border:1px solid #34495c;border-radius:999px;background:#17212bcc;color:#9eb8ca;font-size:11px;letter-spacing:0;box-shadow:0 6px 20px #0003;backdrop-filter:blur(8px);pointer-events:none}
+@media(max-width:480px){.creator-credit{left:10px;bottom:10px;font-size:10px;padding:6px 10px}}
