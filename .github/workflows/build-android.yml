@@ -14,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -29,14 +30,47 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        working-directory: android
-        run: gradle --no-daemon assembleDebug
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Missing KEYSTORE_BASE64 secret"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/arka-release.jks"
+          test -s "$RUNNER_TEMP/arka-release.jks"
 
-      - name: Upload APK
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/arka-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing KEY_ALIAS"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing KEY_PASSWORD"; exit 1; }
+          gradle --no-daemon assembleRelease
+
+      - name: Verify APK signature and reject debug certificate
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "Release APK not found"; exit 1; }
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" || { echo "apksigner not found"; exit 1; }
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee signing-report.txt
+          if grep -Eiq 'CN=Android Debug|Android Debug' signing-report.txt; then
+            echo "ERROR: APK is signed with a debug certificate."
+            exit 1
+          fi
+          echo "Release APK signature verification passed."
+
+      - name: Upload signed release APK and certificate report
         uses: actions/upload-artifact@v4
         with:
-          name: arka-android-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: arka-android-release-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            signing-report.txt
           if-no-files-found: error
           retention-days: 30
