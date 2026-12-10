@@ -14,7 +14,7 @@ import android.view.View;
 import android.webkit.WebResourceError;
 
 public class MainActivity extends Activity {
-    private static final String ARKA_URL = "https://arka.nova-f111cb7d.workers.dev/";
+    private static final String ARKA_URL = "https://arka.nurnik.ir";
     private WebView webView;
 
     @Override
