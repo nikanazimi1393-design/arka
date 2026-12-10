@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if ("arka.nova-f111cb7d.workers.dev".equalsIgnoreCase(host)) {
+                if ("arka.nurnik.ir".equalsIgnoreCase(host)) {
                     return false;
                 }
                 if ("https".equalsIgnoreCase(uri.getScheme())) {
