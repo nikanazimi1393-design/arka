@@ -42,3 +42,4 @@ The Durable Object binding and initial SQLite-class migration are declared in `w
 - `GET /api/rooms/:id/socket` — authenticated WebSocket upgrade
 
 A private room is limited to two members. A channel only accepts posts from its owner/admins. Group/channel membership is invitation-only in this milestone.
+نسخه ی وب را میتوانید از طریق arka.nurnik.ir دسترسی داشته باشید 
