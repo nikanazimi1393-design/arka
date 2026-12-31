@@ -170,6 +170,30 @@ async function respondWithAssistant(env,roomId,trigger){
     console.error("Arka assistant error:",String(error?.stack||error).slice(0,400));
   }
 }
+// Mention keywords that call the assistant in groups (checked on a normalized copy of the text):
+//   arka_ai (with or without @), @دستیار, دستیار آرکا, دستیار هوشمند, دستیار رسمی
+// A bare «دستیار» without @ or «آرکا» does NOT trigger, to avoid answering normal conversation.
+const AI_MENTION_NEEDLES=["@arka_ai","arka_ai","@دستیار","دستیار آرکا","دستیار هوشمند","دستیار رسمی"];
+const AI_MENTION_WORD_CHAR=/[\u0621-\u064a\u066e\u066f\u0671-\u06d3\u06fa-\u06ffa-z0-9_]/;
+function normalizeMentionText(text){
+  return String(text||"").replace(/\u200c/g," ").replace(/[\u064a\u0649]/g,"ی").replace(/\u0643/g,"ک").replace(/\s+/g," ").trim().toLowerCase();
+}
+function mentionsAssistant(text){
+  const value=normalizeMentionText(text);
+  if(!value)return false;
+  for(const needle of AI_MENTION_NEEDLES){
+    let from=0;
+    while(true){
+      const idx=value.indexOf(needle,from);
+      if(idx<0)break;
+      const before=idx>0?value[idx-1]:"";
+      const after=value[idx+needle.length]||"";
+      if(!AI_MENTION_WORD_CHAR.test(before)&&!AI_MENTION_WORD_CHAR.test(after))return true;
+      from=idx+1;
+    }
+  }
+  return false;
+}
 async function maybeAnswerWithAssistant(env,roomId,room,auth,message){
   try{
     if(!room)return;
@@ -177,7 +201,7 @@ async function maybeAnswerWithAssistant(env,roomId,room,auth,message){
     const assistant=await env.DB.prepare("SELECT u.id FROM room_members bm JOIN users u ON u.id=bm.user_id WHERE bm.room_id=? AND u.username=? COLLATE NOCASE LIMIT 1").bind(roomId,AI_USERNAME).first();
     if(!assistant||assistant.id===auth.sub)return;
     if(room.type==="channel")return;
-    const mentioned=new RegExp("(^|[^a-zA-Z0-9_])@?"+AI_USERNAME+"([^a-zA-Z0-9_]|$)","i").test(message.body);
+    const mentioned=mentionsAssistant(message.body);
     if(room.type==="private"||mentioned)await respondWithAssistant(env,roomId,message);
   }catch(error){
     console.error("Arka assistant scheduling error:",String(error?.message||error).slice(0,200));
@@ -246,7 +270,7 @@ export default {
   if(url.pathname==="/api/rooms"&&request.method==="GET"){
    let assistantRoomId=null;
    try{assistantRoomId=await ensureAssistantRoom(env,auth.sub);}catch(error){console.error("Arka assistant room creation failed:",String(error?.message||error).slice(0,200));}
-   const {results}=await env.DB.prepare(`SELECT r.id,r.name,r.type,r.created_at,(SELECT body FROM messages WHERE room_id=r.id ORDER BY created_at DESC LIMIT 1) AS last_message,EXISTS(SELECT 1 FROM room_members am JOIN users au ON au.id=am.user_id WHERE am.room_id=r.id AND au.username=? COLLATE NOCASE) AS is_ai FROM rooms r JOIN room_members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY (r.id=?) DESC, r.created_at DESC`).bind(AI_USERNAME,auth.sub,assistantRoomId||"").all();
+   const {results}=await env.DB.prepare(`SELECT r.id,r.name,r.type,r.created_at,m.role AS role,(SELECT body FROM messages WHERE room_id=r.id ORDER BY created_at DESC LIMIT 1) AS last_message,EXISTS(SELECT 1 FROM room_members am JOIN users au ON au.id=am.user_id WHERE am.room_id=r.id AND au.username=? COLLATE NOCASE) AS is_ai FROM rooms r JOIN room_members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY (r.id=?) DESC, r.created_at DESC`).bind(AI_USERNAME,auth.sub,assistantRoomId||"").all();
    return json({rooms:results});
   }
   if(url.pathname==="/api/rooms"&&request.method==="POST"){
@@ -267,16 +291,33 @@ export default {
    const room=await env.DB.prepare("SELECT type FROM rooms WHERE id=?").bind(roomId).first();
    const actor=await env.DB.prepare("SELECT role FROM room_members WHERE room_id=? AND user_id=?").bind(roomId,auth.sub).first();
    if(!room||!actor||!["owner","admin"].includes(actor.role))return fail("Only room owners and admins can invite members.",403);
-   if(typeof username!=="string")return fail("Username is required.");
-   const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username.trim()).first();
-   if(!target)return fail("User not found.",404);
+   if(typeof username!=="string"||!username.trim())return fail("Username is required.");
+   const wanted=username.trim();
+   const isAssistant=wanted.toLowerCase()===AI_USERNAME;
+   // Make sure the official assistant account exists before looking it up.
+   if(isAssistant){try{await ensureAssistantUser(env);}catch(error){console.error("Arka assistant user setup failed:",String(error?.message||error).slice(0,200));}}
+   const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(wanted).first();
+   if(!target)return fail(isAssistant?"Arka assistant is not available right now.":"User not found.",isAssistant?503:404);
    if(room.type==="private"){
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM room_members WHERE room_id=?").bind(roomId).first();
     if(count.n>=2)return fail("A private conversation can only have two members.",409);
    }
+   const already=await env.DB.prepare("SELECT 1 FROM room_members WHERE room_id=? AND user_id=?").bind(roomId,target.id).first();
+   if(already)return fail(isAssistant?"Arka assistant is already a member of this room.":"This user is already a member.",409);
    try{await env.DB.prepare("INSERT INTO room_members (room_id,user_id,role) VALUES (?,?, 'member')").bind(roomId,target.id).run();}
-   catch{return fail("This user is already a member.",409);}
-   return json({added:{id:target.id,username:target.username}},201);
+   catch{return fail(isAssistant?"Arka assistant is already a member of this room.":"This user is already a member.",409);}
+   let welcome=null;
+   if(isAssistant){
+    // Let everyone in the room see right away that the assistant joined.
+    const text="سلام! من دستیار رسمی آرکا هستم و به این گفت‌وگو اضافه شدم. هر وقت با @arka_ai یا «دستیار آرکا» منشنم کنید، جواب می‌دهم.";
+    const welcomeMessage={id:id(),room_id:roomId,sender_id:target.id,username:AI_USERNAME,body:text,created_at:new Date().toISOString()};
+    try{
+     await env.DB.prepare("INSERT INTO messages (id,room_id,sender_id,body,created_at) VALUES (?,?,?,?,?)").bind(welcomeMessage.id,roomId,target.id,text,welcomeMessage.created_at).run();
+     try{await broadcast(env,roomId,{type:"message",message:welcomeMessage});}catch(error){console.error("Arka assistant welcome broadcast failed:",String(error?.message||error).slice(0,200));}
+     welcome=welcomeMessage;
+    }catch(error){console.error("Arka assistant welcome failed:",String(error?.message||error).slice(0,200));}
+   }
+   return json({added:{id:target.id,username:target.username},assistant:isAssistant,welcome},201);
   }
 
   const messagesMatch=url.pathname.match(/^\/api\/rooms\/([\w-]+)\/messages$/);
