@@ -10,6 +10,7 @@ A Telegram-inspired messaging application built on Cloudflare Workers, Durable O
 - D1 message history with membership checks.
 - Live room messaging over WebSockets using one Durable Object per room.
 - Polling fallback if a WebSocket disconnects.
+- Built-in official AI assistant `arka_ai` ("دستیار هوشمند آرکا") powered by Cloudflare Workers AI (`env.AI`). Every account gets an automatic private room with it; replies are generated in the background and pushed live over the room's Durable Object.
 
 ## Important security status
 This is a development foundation, **not production-ready**. It does not yet provide end-to-end encryption (E2EE), secure account recovery, email verification, robust rate limiting/anti-abuse controls, message edit/delete, push notifications, file uploads, or a full admin/moderation system. Messages are stored as plaintext in D1 in this milestone. Do not use it for sensitive conversations or real private data. The WebSocket authentication token is sent as a WebSocket subprotocol; review logging and session/token handling before public launch.
@@ -18,6 +19,7 @@ This is a development foundation, **not production-ready**. It does not yet prov
 - Workers: API and static asset delivery.
 - D1: accounts, rooms, membership and message history.
 - Durable Objects: live WebSocket fan-out per room.
+- Workers AI: the built-in Persian-speaking assistant `arka_ai` (binding `AI` in `wrangler.toml`).
 
 ## Setup
 1. Install Node.js LTS.
